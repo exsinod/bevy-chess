@@ -1,0 +1,57 @@
+use bevy::prelude::*;
+
+use crate::board::components::Piece;
+
+#[derive(Component, Debug, Clone, Copy)]
+struct DragOffset(Vec2);
+
+pub struct DragPlugin;
+
+impl Plugin for DragPlugin {
+    fn build(&self, app: &mut App) {
+        app.add_systems(Update, (cache_drag_offset, dragging, clear_drag_offset));
+    }
+}
+fn cache_drag_offset(
+    mut reader: MessageReader<Pointer<DragStart>>,
+    mut commands: Commands,
+    pieces: Query<&GlobalTransform, With<Piece>>,
+    camera_query: Single<(&Camera, &GlobalTransform)>,
+) {
+    let (camera, camera_transform) = *camera_query;
+    for ev in reader.read() {
+        let Ok(piece_gt) = pieces.get(ev.entity) else {
+            return;
+        };
+        if let Ok(cursor_world) =
+            camera.viewport_to_world_2d(camera_transform, ev.pointer_location.position)
+        {
+            let piece_world = piece_gt.translation().truncate();
+            let offset = piece_world - cursor_world;
+            commands.entity(ev.entity).insert(DragOffset(offset));
+        }
+    }
+}
+
+fn dragging(
+    mut reader: MessageReader<Pointer<Drag>>,
+    mut pieces: Query<(&mut Transform, &DragOffset), With<Piece>>,
+    camera_query: Single<(&Camera, &GlobalTransform)>,
+) {
+    for ev in reader.read() {
+        let Ok((mut piece, DragOffset(offset))) = pieces.get_mut(ev.entity) else {
+            return;
+        };
+        let (camera, camera_transform) = *camera_query;
+        if let Ok(pos) = camera.viewport_to_world_2d(camera_transform, ev.pointer_location.position)
+        {
+            *piece = piece.with_translation(Vec3::new(pos.x + offset.x, pos.y + offset.y, 99.));
+        }
+    }
+}
+
+fn clear_drag_offset(mut reader: MessageReader<Pointer<DragEnd>>, mut commands: Commands) {
+    for ev in reader.read() {
+        commands.entity(ev.entity).remove::<DragOffset>();
+    }
+}
