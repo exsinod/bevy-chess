@@ -127,6 +127,7 @@ fn draw_board(
         let name = tile.name.to_string();
         commands.spawn((
             Tile,
+            Pickable::default(),
             Name::new(name.to_string()),
             Position(x, y),
             Mesh2d(meshes.add(Rectangle::default())),
@@ -138,6 +139,7 @@ fn draw_board(
         commands.spawn((
             Name::new(name.to_string()),
             HighLight,
+            Pickable::default(),
             Visibility::Hidden,
             Position(x, y),
             Mesh2d(meshes.add(Rectangle::default())),
