@@ -55,11 +55,7 @@ fn dragging(
         {
             *piece = piece.with_translation(Vec3::new(pos.x + offset.x, pos.y + offset.y, 99.));
             for (name, tile_pos) in tiles {
-                if pos.x > tile_pos.0 - 32.
-                    && pos.y > tile_pos.1 - 32.
-                    && pos.x < tile_pos.0 + 32.
-                    && pos.y < tile_pos.1 + 32.
-                {
+                if tile_pos.contains(&pos) {
                     writer.write(Hover(name.clone(), HoverType::Moving));
                 }
             }

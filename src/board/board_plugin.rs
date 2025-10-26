@@ -1,4 +1,7 @@
-use crate::board::components::{Board, BoardTile, Color, HighLight, Piece, Position, Tile};
+use crate::{
+    GameState,
+    board::components::{Board, BoardTile, Color, HighLight, Occupied, Piece, Position, Tile},
+};
 use bevy::prelude::*;
 
 pub struct BoardPlugin;
@@ -14,43 +17,17 @@ fn setup(
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ColorMaterial>>,
     asset_server: Res<AssetServer>,
+    gamestate: ResMut<GameState>,
 ) {
     commands.spawn((Camera2d, SpritePickingCamera));
 
-    let board = board_iter();
     draw_board(
         &mut commands,
         &mut meshes,
         &mut materials,
         &asset_server,
-        board,
+        gamestate,
     );
-}
-
-fn board_iter() -> Vec<BoardTile> {
-    let mut board: Board = Board::new();
-    let max_tiles = 8;
-    let tile_dimension = Vec3::splat(64.);
-    let total_width = tile_dimension.x * max_tiles as f32;
-    let abs_start = -(total_width / 2.);
-    for xi in 0..max_tiles {
-        let x = abs_start + (xi as f32 * tile_dimension.x);
-        for yi in 0..max_tiles {
-            let y = abs_start + (yi as f32 * tile_dimension.y);
-            let color = if (xi + yi) % 2 == 0 {
-                bevy::color::Color::BLACK
-            } else {
-                bevy::color::Color::WHITE
-            };
-            let board_tile = BoardTile {
-                name: format!("{}{}", (b'A' + xi) as char, yi + 1),
-                start_point: Position(x, y),
-                color: Color(color),
-            };
-            board.push(board_tile.clone());
-        }
-    }
-    board
 }
 
 fn draw_board(
@@ -58,16 +35,20 @@ fn draw_board(
     meshes: &mut ResMut<Assets<Mesh>>,
     materials: &mut ResMut<Assets<ColorMaterial>>,
     asset_server: &Res<AssetServer>,
-    board: Board,
+    mut gamestate: ResMut<GameState>,
 ) {
     let tile_dimension = Vec3::splat(64.);
-    for tile in board {
+    for tile in &mut gamestate.board {
         let x = tile.start_point.0;
         let y = tile.start_point.1;
-        let tile_name = tile.name.to_string();
         let color = tile.color.0;
         let transform = Transform::from_xyz(x, y + 40., 5.);
-        match tile_name.as_str() {
+        let tile_name = tile.name.to_string();
+        let tile_name_str = tile_name.as_str();
+        if tile_name_str.ends_with("1") || tile_name_str.ends_with("2") {
+            tile.occupied = true;
+        }
+        match tile_name_str {
             "A2" | "B2" | "C2" | "D2" | "E2" | "F2" | "G2" | "H2" => {
                 commands.spawn((
                     Name::new(tile_name),
